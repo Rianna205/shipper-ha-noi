@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Game 3D giao đồ ăn trong thành phố Sài Gòn về đêm, chạy ngay trên trình duyệt.">
+<title>Shipper Sài Gòn 3D</title>
+<style>/*CSS*/</style>
+</head>
+<body data-state="loading">
+<canvas id="view" aria-label="Thành phố 3D"></canvas>
+<div id="speedlines"></div>
+
+<div id="hud">
+  <section id="order" aria-live="polite">
+    <p id="phase"></p>
+    <h2 id="item"></h2>
+    <p id="where"></p>
+    <div class="row" id="orderStats"><span id="orderTime"></span><span id="orderHp"></span></div>
+    <div class="bar"><i id="orderBar"></i></div>
+  </section>
+  <div id="clock"></div>
+  <div id="wallet"><b id="money"></b><span id="streak"></span></div>
+  <canvas id="map" width="360" height="360" aria-label="Bản đồ"></canvas>
+  <div id="speed"><b id="kmh">0</b><span>km/h</span><div class="bar"><i id="boostBar"></i></div><small id="boostText">Tăng tốc</small></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="hint"></div>
+  <div id="touch">
+    <button data-key="left" aria-label="Rẽ trái">◀</button><button data-key="right" aria-label="Rẽ phải">▶</button>
+    <button data-key="brake">Phanh</button><button data-key="boost">Tăng tốc</button>
+  </div>
+  <div id="tools"><button id="btnPause" aria-label="Tạm dừng">❚❚</button><button id="btnMute" aria-label="Bật hoặc tắt tiếng">♪</button></div>
+</div>
+
+<main id="menu">
+  <h1>Shipper<br>Sài Gòn</h1>
+  <p class="lead">Đêm nay bạn có một ca 3 phút. Nhận món, chạy theo mũi tên và giao trước khi khách hết kiên nhẫn.</p>
+  <button id="play" class="cta">Nhận ca</button>
+  <p id="best"></p>
+  <dl class="keys">
+    <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Ga, phanh</dd></div><div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Đánh lái</dd></div>
+    <div><dt><kbd>Shift</kbd></dt><dd>Tăng tốc</dd></div><div><dt><kbd>Cách</kbd></dt><dd>Trượt đuôi</dd></div>
+    <div><dt><kbd>C</kbd></dt><dd>Đổi góc nhìn</dd></div><div><dt><kbd>H</kbd></dt><dd>Bóp còi</dd></div>
+    <div><dt><kbd>P</kbd></dt><dd>Tạm dừng</dd></div><div><dt><kbd>M</kbd></dt><dd>Tắt tiếng</dd></div>
+  </dl>
+</main>
+
+<div id="paused" class="sheet"><h2>Tạm dừng</h2><button id="resume" class="cta">Chạy tiếp</button><button id="quit" class="plain">Kết thúc ca</button></div>
+
+<div id="result" class="sheet">
+  <p id="rank"></p><h2 id="total"></h2>
+  <table><tbody id="bill"></tbody></table>
+  <button id="again" class="cta">Chạy ca mới</button>
+</div>
+<div id="loading">Đang bật đèn thành phố…</div>
+<script>/*JS*/</script>
+</body>
+</html>
