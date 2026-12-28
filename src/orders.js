@@ -1,9 +1,9 @@
 // Đơn hàng: chọn quán, chọn khách, tính giờ, tính tiền và số sao.
-import { N, P, clamp, rand, pick } from './config.js';
+import { N, P, STREETS, clamp, rand, pick } from './config.js';
 import { segmentAt, findPath, pathLength } from './route.js';
 
-const MENU = [['Phở bò tái', 'Phở Cô Ba'], ['Cơm tấm sườn bì', 'Cơm Tấm Bụi'], ['Bánh mì đặc biệt', 'Bánh Mì Ông Tư'], ['Trà sữa trân châu', 'Trà Sữa Mây'], ['Bún bò Huế', 'Bún Bò O Lài'], ['Cà phê sữa đá', 'Cà Phê Vợt'], ['Hủ tiếu gõ', 'Hủ Tiếu Dì Năm'], ['Ốc hương xào', 'Ốc Đêm 47']];
-const CLIENTS = [['Chị Thảo', 'Em ơi chị đói xỉu rồi, lẹ giúp chị nha!'], ['Anh Khoa', 'Tới nơi đừng bấm chuông, em bé đang ngủ.'], ['Bé Na', 'Chú shipper ơi, đừng làm đổ nước nha.'], ['Bác Sáu', 'Cứ từ từ mà chạy, an toàn là trên hết.'], ['Chị Vy', 'Chị đang họp, 5 phút nữa phải có đồ ăn!'], ['Anh Tín', 'Nhà anh ngay chỗ đèn xanh, dễ thấy lắm.'], ['Cô Hạnh', 'Nhớ lấy thêm ớt giùm cô nghen.'], ['Anh Phúc', 'Mưa thì mặc áo mưa vô nha em.']];
+const MENU = [['Phở bò tái lăn', 'Phở Bà Tẹo'], ['Bún chả', 'Bún Chả Cô Liên'], ['Bún đậu mắm tôm', 'Bún Đậu Ngõ Nhỏ'], ['Cà phê trứng', 'Cà Phê Gác Hai'], ['Chả cá', 'Chả Cá Ông Lộc'], ['Bánh cuốn nóng', 'Bánh Cuốn Bà Hiền'], ['Xôi xéo', 'Xôi Cô Mây'], ['Bún thang', 'Bún Thang Cụ Tâm']];
+const CLIENTS = [['Chị Thảo', 'Em ơi chị đói lả rồi, nhanh giúp chị nhé!'], ['Anh Khoa', 'Đến nơi đừng bấm chuông, bé nhà anh đang ngủ.'], ['Em Linh', 'Anh ơi đừng làm đổ nước dùng nhé.'], ['Bác Sáu', 'Cứ từ từ mà đi, an toàn là trên hết cháu ạ.'], ['Chị Vy', 'Chị đang họp, 5 phút nữa phải có đồ ăn nhé!'], ['Anh Tín', 'Nhà anh ngay chỗ đèn xanh, dễ thấy lắm.'], ['Cô Hạnh', 'Nhớ lấy thêm ớt với quẩy hộ cô nhé.'], ['Anh Phúc', 'Mưa thì nhớ mặc áo mưa vào em nhé.']];
 
 // Chọn một điểm bên lề đường, cách vị trí hiện tại một quãng vừa phải.
 function place(from, min, max) {
@@ -11,7 +11,7 @@ function place(from, min, max) {
     const i = Math.floor(rand(0, N)), j = Math.floor(rand(0, N + 1)), t = rand(0.35, 0.65), side = pick([-1, 1]), vertical = Math.random() < 0.5;
     const spot = vertical ? { x: j * P + side * 5, z: (i + t) * P } : { x: (i + t) * P, z: j * P + side * 5 };
     const d = pathLength(findPath(segmentAt(from.x, from.z), segmentAt(spot.x, spot.z)));
-    if ((d >= min && d <= max) || k > 80) return { ...spot, distance: d };
+    if ((d >= min && d <= max) || k > 80) return { ...spot, distance: d, street: STREETS[vertical ? 'doc' : 'ngang'][j] };
   }
 }
 

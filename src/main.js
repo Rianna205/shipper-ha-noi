@@ -126,7 +126,7 @@ function step(dt) {
   if (playing) {
     timeLeft -= dt; hornCool -= dt;
     rainTarget = timeLeft < 125 && timeLeft > 45 ? 1 : 0;
-    if (rainTarget && rain === 0) toast('Mưa rồi, đường trơn đó!', 'small');
+    if (rainTarget && rain === 0) toast('Mưa rồi, đường trơn đấy!', 'small');
     rain = clamp(rain + Math.sign(rainTarget - rain) * dt * 0.3, 0, 1);
     const auto = phone && !keys.brake;                 // điện thoại: tự lên ga
     player.update(dt, { gas: keys.gas || auto, brake: keys.brake, steer: (keys.left ? 1 : 0) - (keys.right ? 1 : 0), boost: keys.boost, drift: keys.drift }, rain > 0.4, traffic.cars, time);

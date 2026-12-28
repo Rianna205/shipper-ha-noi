@@ -5,7 +5,7 @@ const RADIUS = 0.6, WALL = 21.4;   // WALL: nửa cạnh phần nhà không đi 
 
 export class Player {
   constructor(events) { this.on = events; this.reset(); }
-  reset() { Object.assign(this, { x: 2 * P + 5, z: 2.5 * P, h: Math.PI, vx: 0, vz: 0, steer: 0, lean: 0, spin: 0, stun: 0, boost: 0.5, boosting: false, drift: 0, wasIn: true, crashCool: 0 }); }
+  reset() { Object.assign(this, { x: 2 * P + 5, z: 1.32 * P, h: Math.PI, vx: 0, vz: 0, steer: 0, lean: 0, spin: 0, stun: 0, boost: 0.5, boosting: false, drift: 0, wasIn: true, crashCool: 0 }); }
   get speed() { return this.vx * Math.sin(this.h) + this.vz * Math.cos(this.h); }
 
   update(dt, input, wet, cars, time) {

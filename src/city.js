@@ -4,10 +4,10 @@ import { N, P, ROAD, SIZE, DIRS, rightOf, seeded, lightAt } from './config.js';
 import { Geo, part, merge } from './geo.js';
 import * as T from './textures.js';
 
-const WALLS = ['#f2c14e', '#8fcfc3', '#f19c79', '#e8dcc0', '#9db4e0', '#e58c9b', '#b9d48b', '#d9c7e8', '#f0e0a0'].map(c => new THREE.Color(c));
+const WALLS = ['#f0b93f', '#e9c46a', '#f3d38a', '#e8dcc0', '#d9a441', '#c9d3b8', '#e6b8a0', '#b8cdd0', '#f0e0a0'].map(c => new THREE.Color(c));
 const WHITE = new THREE.Color('#ffffff');
 const col = c => new THREE.Color(c);
-const LANDMARKS = { '3,2': 'market', '1,1': 'church', '4,4': 'tower', '2,4': 'park', '4,1': 'park' };
+const LANDMARKS = { '2,1': 'lake', '3,2': 'market', '1,1': 'church', '4,4': 'tower', '2,4': 'park', '4,1': 'flag' };
 
 export function buildCity(scene, quality) {
   const r = seeded(2024), choose = list => list[Math.floor(r() * list.length)];
@@ -19,7 +19,7 @@ export function buildCity(scene, quality) {
     const cx = (bi + 0.5) * P, cz = (bj + 0.5) * P, kind = LANDMARKS[bi + ',' + bj] || 'houses';
     ground.frame(cx, cz, 0);
     ground.box(0, -0.02, 0, 46, 0.2, 46, col('#6d6670'));
-    ground.flat(0, 0.19, 0, 45.4, 45.4, kind === 'park' ? col('#5f8f5a') : WHITE, [0, 0, 12, 12]);
+    ground.flat(0, 0.19, 0, 45.4, 45.4, ['park', 'lake', 'flag'].includes(kind) ? col('#5f8f5a') : WHITE, [0, 0, 12, 12]);
 
     for (let side = 0; side < 4; side++) {
       const angle = side * Math.PI / 2;
@@ -39,7 +39,7 @@ export function buildCity(scene, quality) {
         for (let s = 0; s < 10; s++) for (const t of [s / 10, (s + 1) / 10])
           wires.push(ax + (bx - ax) * t, h - sag * 4 * t * (1 - t), az + (bz - az) * t);
       }
-      for (const lx of kind === 'park' ? [-20, -8, -3, 3, 8, 20] : [-6, 7]) if (r() < 0.8) { const [x, z] = world(lx, 21); trees.push([x, z, 0.75 + r() * 0.5]); }
+      for (const lx of kind === 'park' ? [-20, -8, -3, 3, 8, 20] : kind === 'lake' ? [-19, 19] : [-6, 7]) if (r() < 0.8) { const [x, z] = world(lx, 21); trees.push([x, z, 0.75 + r() * 0.5]); }
 
       if (side < 2 && r() < 0.45 && bi >= 0 && bj >= 0 && bi < N && bj < N) {   // dây đèn lồng ngang đường
         const lx = r() * 16 - 8;
@@ -50,7 +50,7 @@ export function buildCity(scene, quality) {
     if (kind === 'houses') {
       const h = 18 + r() * 20;
       if (r() < 0.75) houses[2].box(0, 0, 0, 13, Math.round(h / 3.4) * 3.4, 13, choose(WALLS), [3.2, 3.4], [Math.floor(r() * 4) / 4, 0]);
-    } else ({ market, church, tower, park })[kind]();
+    } else ({ market, church, tower, park, lake, flag })[kind]();
   }
 
   // Một dãy nhà ống dọc theo cạnh ô phố
@@ -66,7 +66,7 @@ export function buildCity(scene, quality) {
       const shop = Math.floor(r() * 8), u = (shop % 4) / 4, v = 0.5 - Math.floor(shop / 4) / 2;
       shops.front(m, 0.2, face + 0.03, w - 0.5, 2.7, [u, v, u + 0.25, v + 0.5], WHITE);
       if (r() < 0.85) {
-        const s = Math.floor(r() * T.SIGNS.length), su = (s % 2) / 2, sv = 1 - (Math.floor(s / 2) + 1) / 16;
+        const s = Math.floor(r() * (T.SIGNS.length - 1)), su = (s % 2) / 2, sv = 1 - (Math.floor(s / 2) + 1) / 16;
         plain.box(m, 3, face + 0.12, w - 0.4, 0.95, 0.22, col('#2a2230'));
         signs.front(m, 3.03, face + 0.25, w - 0.5, 0.88, [su, sv, su + 0.5, sv + 1 / 16], WHITE);
       }
@@ -96,40 +96,84 @@ export function buildCity(scene, quality) {
     }
   }
 
-  // Chợ có tháp đồng hồ
+  // Chợ Đồng Xuân: mặt tiền năm vòm nhọn
   function market() {
-    const y = col('#f0cf86'), roof = col('#b4523a');
-    plain.box(0, 0, 0, 38, 6, 34, y); plain.box(0, 6, 0, 40, 0.8, 36, roof); plain.box(0, 6.8, 0, 26, 3, 22, y); plain.box(0, 9.8, 0, 28, 0.8, 24, roof);
-    for (const a of [0, 1, 2, 3]) {
+    const y = col('#f0dcae'), roof = col('#a8553c');
+    plain.box(0, 0, 0, 38, 6, 34, y); plain.box(0, 6, 0, 40, 0.8, 36, roof); plain.box(0, 6.8, -2, 26, 3, 22, y); plain.box(0, 9.8, -2, 28, 0.8, 24, roof);
+    for (const a of [1, 2, 3]) {
       const z = a % 2 ? 19 : 17, w = a % 2 ? 32 : 36;
       shops.frame(plain.fx, plain.fz, a * Math.PI / 2); signs.frame(plain.fx, plain.fz, a * Math.PI / 2);
       for (let k = 0; k < 6; k++) { const u = (k % 3) / 4; shops.front((k - 2.5) * (w / 6), 0.2, z + 0.05, w / 6 - 0.9, 3.4, [u, 0.5, u + 0.25, 1], WHITE);
-        const s = (k * 7 + a * 5) % 32, su = (s % 2) / 2, sv = 1 - (Math.floor(s / 2) + 1) / 16; signs.front((k - 2.5) * (w / 6), 4, z + 0.08, w / 6 - 0.7, 0.75, [su, sv, su + 0.5, sv + 1 / 16], WHITE); }
+        const s = (k * 7 + a * 5) % 31, su = (s % 2) / 2, sv = 1 - (Math.floor(s / 2) + 1) / 16; signs.front((k - 2.5) * (w / 6), 4, z + 0.08, w / 6 - 0.7, 0.75, [su, sv, su + 0.5, sv + 1 / 16], WHITE); }
     }
-    plain.box(0, 0, 15.5, 9, 15, 7, y); plain.box(0, 15, 15.5, 6.4, 6, 6, y); plain.box(0, 21, 15.5, 7.4, 0.8, 7, roof); plain.box(0, 21.8, 15.5, 4.4, 2, 4.4, y); plain.box(0, 23.8, 15.5, 5, 0.6, 5, roof);
-    lampHeads.box(0, 16.4, 18.5, 3.4, 3.4, 0.12, col('#fff2c8').multiplyScalar(1.5));
-    plain.box(0, 18, 18.6, 0.2, 1.4, 0.1, col('#222')); plain.box(0.5, 18, 18.6, 1.1, 0.2, 0.1, col('#222'));
-    for (let k = -9; k <= 9; k++) lampHeads.box(k * 2, 7, 18.2, 0.22, 0.22, 0.22, col('#ffd27a').multiplyScalar(3));
+    shops.frame(plain.fx, plain.fz, 0); signs.frame(plain.fx, plain.fz, 0);
+    for (let k = -2; k <= 2; k++) {
+      const x = k * 7.6, top = k === 0 ? 11 : 9.4;
+      plain.box(x, 0, 18.2, 7.5, top, 2.4, y);
+      for (let s = 0; s < 7; s++) plain.box(x, top + s * 0.55, 18.2, 7.5 - s * 1.05, 0.55, 2.4, y);           // đầu hồi tam giác
+      shops.front(x, 0.2, 19.45, 5, 4.4, [(k + 2) % 3 / 4, 0.5, (k + 2) % 3 / 4 + 0.25, 1], WHITE);
+      for (let s = 0; s < 5; s++) { const h = Math.sqrt(1 - ((s + 0.5) / 5) ** 2) * 2.2; for (const m of [-1, 1]) lampHeads.box(x + m * (s + 0.5) * 0.44, 6.3, 19.42, 0.4, h, 0.06, col('#ffc773').multiplyScalar(1.3)); }
+      plain.box(x - 3.75, 0, 19.3, 0.5, top, 0.5, col('#d8bf86')); plain.box(x + 3.75, 0, 19.3, 0.5, top, 0.5, col('#d8bf86'));
+    }
+    plain.box(0, 4.7, 19.5, 14, 1.5, 0.2, col('#2a1c22')); signs.front(0, 4.75, 19.65, 13.7, 1.4, [0.5, 0, 1, 1 / 16], WHITE);
   }
-  // Nhà thờ gạch đỏ hai tháp chuông
+  // Nhà Thờ Lớn: đá xám, hai tháp vuông
   function church() {
-    const b = col('#b5533f'), d = col('#7c8a96');
-    plain.box(0, 0, -3, 16, 13, 32, b); plain.box(0, 13, -3, 10, 3, 30, d);
-    for (const x of [-6.5, 6.5]) {
-      plain.box(x, 0, 14, 7, 24, 7, b); plain.box(x, 24, 14, 5.6, 2, 5.6, col('#e6d8c4'));
-      for (let k = 0; k < 7; k++) plain.box(x, 26 + k * 1.7, 14, 5 - k * 0.7, 1.7, 5 - k * 0.7, d);
-      for (const y of [6, 12, 18]) lampHeads.box(x, y, 17.52, 1.4, 3.4, 0.06, col('#ffcf8a').multiplyScalar(1.4));
+    const b = col('#d2cabd'), d = col('#a59d92');
+    plain.box(0, 0, -3, 17, 14, 32, b); for (let k = 0; k < 6; k++) plain.box(0, 14 + k * 0.7, -3, 17 - k * 2.8, 0.7, 32, d);
+    plain.box(0, 0, 13, 9, 17, 4, b); for (let k = 0; k < 5; k++) plain.box(0, 17 + k * 0.6, 13, 9 - k * 1.8, 0.6, 4, b);
+    plain.box(0, 20, 13, 0.25, 2.8, 0.25, d); plain.box(0, 21.6, 13, 1.4, 0.25, 0.25, d);
+    for (const x of [-7.4, 7.4]) {
+      plain.box(x, 0, 13, 6.4, 25, 6.4, b); for (const y of [7, 14, 20.5, 25]) plain.box(x, y, 13, 7, 0.5, 7, d);
+      for (const [px, pz] of [[-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7]]) plain.box(x + px, 25.5, 13 + pz, 0.9, 1.6, 0.9, b);
+      for (const y of [2.5, 9, 15.6]) for (const m of [-1, 1]) lampHeads.box(x + m * 1.1, y, 16.24, 1, 3.4, 0.06, col('#ffcf8a').multiplyScalar(1.3));
     }
-    lampHeads.box(0, 8, 13.1, 3.4, 3.4, 0.1, col('#9fd8ff').multiplyScalar(1.5)); plain.box(0, 0, 13.2, 3.4, 5, 0.3, col('#4a2a20'));
+    lampHeads.box(0, 10, 15.05, 3.2, 3.2, 0.08, col('#ffb35c').multiplyScalar(1.5)); plain.box(0, 0, 15.1, 3.2, 5.4, 0.3, col('#4a2a20'));
   }
-  // Cao ốc có sân bay trực thăng
+  // Cụm cao ốc phía tây thành phố: một tháp cao, hai tháp thấp hơn
   function tower() {
-    const steps = [[24, 0, 20], [21, 20, 24], [18, 44, 24], [14, 68, 20], [9, 88, 14]];
-    for (const [w, y, h] of steps) houses[2].box(0, y, 0, w, h, w * 0.85, col('#a9c4e8'), [3.2, 3.4]);
-    plain.box(9, 62, 0, 16, 1, 13, col('#dfe6ee'));
-    for (const z of [-6.5, 6.5]) lampHeads.box(9, 63, z, 16, 0.2, 0.2, col('#4de3ff').multiplyScalar(3));
-    for (const [w, y, h] of steps) lampHeads.box(0, y + h, 0, w + 0.3, 0.3, w * 0.85 + 0.3, col('#6fa8ff').multiplyScalar(2.2));
-    lampHeads.box(0, 102, 0, 0.4, 12, 0.4, col('#ff4d5e').multiplyScalar(3));
+    for (const [x, z, w, h] of [[0, -7, 17, 102], [-10.5, 9, 13, 61.2], [10.5, 9, 13, 61.2]]) {
+      houses[2].box(x, 0, z, w, h, w, col('#a9c4e8'), [3.2, 3.4]);
+      for (const y of [h * 0.5, h]) lampHeads.box(x, y, z, w + 0.3, 0.3, w + 0.3, col('#6fa8ff').multiplyScalar(2.2));
+    }
+    lampHeads.box(0, 102, -7, 0.4, 12, 0.4, col('#ff4d5e').multiplyScalar(3));
+  }
+  // Hồ Gươm: Tháp Rùa giữa hồ và cầu Thê Húc
+  function lake() {
+    lampHeads.flat(0, 0.24, 0, 38, 38, col('#0d3a40'));
+    for (const a of [0, 1, 2, 3]) { plain.frame(plain.fx, plain.fz, a * Math.PI / 2); lampHeads.frame(plain.fx, plain.fz, a * Math.PI / 2);
+      plain.box(0, 0.2, 19.2, 38.8, 0.35, 0.5, col('#b9b2a6')); for (let k = -9; k <= 9; k++) lampHeads.box(k * 2, 0.55, 19.2, 0.16, 0.16, 0.16, col('#ffd27a').multiplyScalar(3)); }
+    plain.frame(plain.fx, plain.fz, 0); lampHeads.frame(plain.fx, plain.fz, 0);
+    const stone = col('#c9bfa6'), lit = col('#ffb95e').multiplyScalar(1.7);
+    plain.box(3, 0.2, 5, 11, 0.7, 9, col('#4f7f4c'));
+    for (const [y, w, d, h] of [[0.9, 6.4, 4.6, 3], [4.2, 5, 3.6, 2.6], [7.1, 3.4, 2.6, 2.2]]) {
+      plain.box(3, y, 5, w, h, d, stone); plain.box(3, y + h, 5, w + 0.8, 0.3, d + 0.8, col('#8a8272'));
+      const n = w > 4 ? 3 : 1; for (let k = 0; k < n; k++) { const x = 3 + (k - (n - 1) / 2) * 1.7; lampHeads.box(x, y + 0.3, 5, 0.95, h - 1, d + 0.06, lit); lampHeads.box(x, y + h - 0.7, 5, 0.55, 0.3, d + 0.06, lit); }
+      for (const m of n > 1 ? [-0.8, 0.8] : [0]) lampHeads.box(3, y + 0.3, 5 + m, w + 0.06, h - 1, 0.85, lit);
+    }
+    plain.box(3, 9.6, 5, 2.6, 0.5, 2, col('#8a8272')); plain.box(3, 10.1, 5, 1.2, 0.9, 1, stone);
+    for (let k = 1; k <= 6; k++) lampHeads.flat(3, 0.26, 10 + k * 1.2, 4.6 - k * 0.35, 0.5, col('#7a5426').multiplyScalar(1.1 - k * 0.13));       // ánh tháp trên mặt nước
+    plain.box(-13, 0.2, -10, 9, 0.7, 10, col('#4f7f4c')); plain.box(-13.5, 0.9, -10, 5, 2.6, 5, col('#d8b98a')); plain.box(-13.5, 3.5, -10, 6.6, 0.5, 6.6, col('#8c3f2e')); plain.box(-13.5, 4, -10, 4.4, 0.7, 4.4, col('#8c3f2e'));
+    const red = col('#e8342a');
+    for (let k = 0; k < 16; k++) {                                         // cầu đỏ cong
+      const t = (k + 0.5) / 16, z = -5 + t * 24, y = 0.7 + Math.sin(t * Math.PI) * 1.7;
+      plain.box(-13, y, z, 2.4, 0.18, 1.6, red); for (const m of [-1.15, 1.15]) { plain.box(-13 + m, y + 0.85, z, 0.12, 0.12, 1.6, red); plain.box(-13 + m, 0.2, z, 0.14, y + 0.7, 0.14, red); if (k % 2) lampHeads.box(-13 + m, y + 1, z, 0.2, 0.2, 0.2, col('#ff9a4a').multiplyScalar(2.6)); }
+    }
+    for (const [x, z] of [[-15, -13], [-10.5, -13], [6.5, 2.5]]) trees.push([plain.fx + x, plain.fz + z, 0.7]);
+  }
+  // Cột cờ Hà Nội
+  function flag() {
+    const b = col('#b98a63'), e = col('#d9b48c');
+    for (const [w, y, h] of [[30, 0.2, 2.6], [21, 2.8, 3.2], [13, 6, 4.2]]) { plain.box(0, y, 0, w, h, w, b); plain.box(0, y + h, 0, w + 0.5, 0.35, w + 0.5, e); }
+    for (let k = 0; k < 4; k++) { plain.frame(plain.fx, plain.fz, k * Math.PI / 8); plain.box(0, 10.4, 0, 3.6, 12, 3.6, b); plain.box(0, 22.4, 0, 4.4, 2.6, 4.4, e); }
+    plain.frame(plain.fx, plain.fz, 0); plain.box(0, 25, 0, 0.18, 9, 0.18, col('#c9ccd2'));
+    lampHeads.box(3.4, 29.4, 0, 6.6, 4.4, 0.06, col('#e01d1d'));
+    const gold = col('#ffdf2e').multiplyScalar(1.1), at = (a, q) => [Math.sin(a) * q, Math.cos(a) * q];
+    for (const side of [1, -1]) for (let k = 0; k < 5; k++) {
+      const a = k * Math.PI * 0.4, p = [[0, 0], at(a - Math.PI / 5, 0.56), at(a, 1.45), at(a + Math.PI / 5, 0.56)].map(([x, y]) => [3.4 + x, 31.6 + y, side * 0.05]);
+      lampHeads.quad(side > 0 ? p.reverse() : p, [0, 0, side], [[0, 0], [0, 0], [0, 0], [0, 0]], gold);
+    }
+    for (const m of [-1, 1]) lampHeads.box(m * 5, 6.4, 6.55, 1.2, 2.4, 0.06, col('#ffc878').multiplyScalar(1.4));
   }
   function park() {
     for (let k = 0; k < 26; k++) trees.push([plain.fx + r() * 34 - 17, plain.fz + r() * 34 - 17, 0.9 + r() * 0.8]);

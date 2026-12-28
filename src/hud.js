@@ -14,8 +14,8 @@ export function toast(text, kind = '') {
 export function drawHud(orders, player, timeLeft, left) {
   const o = orders.order, deliver = o.phase === 'deliver', rest = o.limit - o.time;
   $('order').dataset.phase = o.phase;
-  setText('phase', deliver ? 'Giao cho ' + o.client : 'Tới quán lấy món'); setText('item', o.item);
-  setText('where', deliver ? `“${o.note}”` : `${o.shop}, còn ${Math.round(left)} m`);
+  setText('phase', deliver ? `Giao cho ${o.client}, phố ${o.target.street}` : 'Tới quán lấy món'); setText('item', o.item);
+  setText('where', deliver ? `“${o.note}”` : `${o.shop}, phố ${o.target.street}, còn ${Math.round(left)} m`);
   if (deliver) { setText('orderTime', rest >= 0 ? `Còn ${Math.ceil(rest)} giây, ${Math.round(left)} m` : `Trễ ${Math.ceil(-rest)} giây`); setText('orderHp', `Món nguyên ${Math.round(o.hp)}%`); }
   const share = deliver ? Math.max(0, rest / o.limit) : 1;
   $('orderBar').style.transform = `scaleX(${share})`; $('orderBar').style.background = !deliver ? 'var(--pick)' : share > 0.3 ? 'var(--go)' : 'var(--bad)';

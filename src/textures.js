@@ -28,6 +28,7 @@ export function facade(style, seed) {
     for (let y = 0; y < 512; y += 128) { g.fillStyle = 'rgba(40,30,40,.28)'; g.fillRect(0, y + 120, 512, 8); }
     windows(g, (x, y, w, h) => {
       g.fillStyle = '#d8d2c4'; g.fillRect(x - 5, y - 5, w + 10, h + 10);
+      if (style === 0) { g.fillStyle = '#4f8a6c'; g.fillRect(x - 28, y - 3, 22, h + 6); g.fillRect(x + w + 6, y - 3, 22, h + 6); }   // cửa chớp xanh
       g.fillStyle = '#1b2436'; g.fillRect(x, y, w, h);
       g.fillStyle = '#8f8a80'; g.fillRect(x + w / 2 - 2, y, 4, h);
     });
@@ -46,8 +47,8 @@ export function facade(style, seed) {
   return [map, glow];
 }
 
-export const SIGNS = ['PHỞ BÒ', 'CÀ PHÊ', 'BÁNH MÌ', 'TRÀ SỮA', 'HỦ TIẾU', 'CƠM TẤM', 'NHÀ THUỐC', 'TIỆM TÓC', 'KARAOKE', 'SỬA XE', 'BÚN BÒ HUẾ', 'CHÈ - KEM', 'TẠP HOÁ', 'ỐC ĐÊM', 'BÁNH XÈO', 'TIỆM VÀNG',
-  'GỎI CUỐN', 'NHÀ SÁCH', 'BÒ KHO', 'SINH TỐ', 'LẨU DÊ', 'HOA TƯƠI', 'MÌ QUẢNG', 'KHÁCH SẠN', 'BÚN CHẢ', 'XÔI GÀ', 'NƯỚC MÍA', 'GIẶT ỦI', 'CHÁO LÒNG', 'QUẦN ÁO', 'BIA HƠI', 'ĐIỆN MÁY'];
+export const SIGNS = ['PHỞ BÒ', 'CÀ PHÊ TRỨNG', 'BÚN CHẢ', 'TRÀ ĐÁ', 'BÚN ĐẬU', 'CHẢ CÁ', 'NHÀ THUỐC', 'CẮT TÓC', 'KARAOKE', 'SỬA XE', 'BÁNH CUỐN', 'KEM', 'TẠP HOÁ', 'ỐC LUỘC', 'NEM RÁN', 'VÀNG BẠC',
+  'XÔI XÉO', 'HIỆU SÁCH', 'BÚN THANG', 'Ô MAI', 'LẨU', 'HOA TƯƠI', 'BÚN RIÊU', 'KHÁCH SẠN', 'PHỞ GÀ', 'CỐM', 'NƯỚC SẤU', 'GIẶT LÀ', 'CHÁO SƯỜN', 'TƠ LỤA', 'BIA HƠI', 'CHỢ ĐỒNG XUÂN'];
 const NEON = ['#ff4d6d', '#ffd23f', '#35e0c2', '#ff8a3d', '#6fb7ff', '#ff6fd8', '#9dff70', '#fff1c9'];
 
 export const signAtlas = () => canvas(1024, 1024, g => {
@@ -60,7 +61,7 @@ export const signAtlas = () => canvas(1024, 1024, g => {
   });
 }, false);
 
-export const VERTICAL = ['PHỞ', 'KEM', 'CƠM', 'BÚN', 'ỐC', 'SPA', 'CHÈ', 'LẨU'];
+export const VERTICAL = ['PHỞ', 'KEM', 'CỐM', 'BÚN', 'ỐC', 'XÔI', 'CHÈ', 'LẨU'];
 export const verticalAtlas = () => canvas(1024, 512, g => {
   g.textAlign = 'center'; g.textBaseline = 'middle';
   VERTICAL.forEach((text, k) => {
