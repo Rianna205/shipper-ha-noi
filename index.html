@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shipper Sài Gòn</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    height: 100vh; height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    padding: 8px; background: #17332f; color: #fff6e0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  #hud { width: min(100%, 420px); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #hud button { width: 44px; height: 44px; font-size: 18px; background: #24504a; color: inherit; border: 0; border-radius: 10px; cursor: pointer; }
+  #stage { position: relative; flex: none; width: min(100%, 412px, calc((100vh - 70px) * .625)); width: min(100%, 412px, calc((100dvh - 70px) * .625)); aspect-ratio: 400 / 640; }
+  canvas { width: 100%; height: 100%; display: block; border-radius: 14px; touch-action: none; }
+  #panel {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px;
+    padding: 28px; background: rgba(17, 38, 35, .9); border-radius: 14px; overflow: auto;
+  }
+  #panel[hidden] { display: none; }
+  h1 { font-size: 34px; line-height: 1.1; color: #ffc53d; }
+  #text { line-height: 1.55; white-space: pre-line; }
+  #start { padding: 14px; font: inherit; font-size: 18px; font-weight: 800; color: #17332f; background: #ffc53d; border: 0; border-radius: 12px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <span id="money">0đ</span><span id="cargo"></span><span id="lives"></span>
+  <button id="mute" aria-label="Tắt hoặc bật âm thanh">🔊</button>
+</div>
+<div id="stage">
+  <canvas id="game" width="800" height="1280" aria-label="Màn hình trò chơi"></canvas>
+  <div id="panel">
+    <h1 id="title">Shipper Sài Gòn</h1>
+    <p id="text"></p>
+    <button id="start">Bắt đầu chạy</button>
+  </div>
+</div>
+
+<script>
+// ===== 1. CÀI ĐẶT: đổi các số này để chỉnh độ khó =====
+const W = 400, H = 640;            // kích thước màn chơi
+const LANES = 4, ROAD_X = 40;      // số làn, lề trái của đường
+const LANE_W = (W - ROAD_X * 2) / LANES;
+const START_SPEED = 230, MAX_SPEED = 540, ACCEL = 5;   // pixel/giây
+const PAY = [0, 10, 25, 50];       // tiền (nghìn đồng) khi giao 1, 2, 3 đơn
+const PLAYER_Y = 520;
+
+// ===== 2. TRẠNG THÁI =====
+const $ = id => document.getElementById(id);
+const ctx = $('game').getContext('2d');
+ctx.scale(2, 2);                   // vẽ gấp đôi độ phân giải cho nét
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let state = 'menu';                // menu | play | pause | over
+let lane, x, speed, distance, nextRow, rowCount, things, floats, money, cargo, lives, safe, shake;
+let best = 0, muted = false, audio;
+try { best = Number(localStorage.getItem('shipper-best')) || 0; } catch {}
+
+const laneX = i => ROAD_X + LANE_W * (i + 0.5);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const vnd = k => (k * 1000).toLocaleString('vi-VN') + 'đ';   // 25 -> 25.000đ
+
+function reset() {
+  lane = 1; x = laneX(lane); speed = START_SPEED; distance = 0; nextRow = 200; rowCount = 0;
+  things = []; floats = []; money = 0; cargo = 0; lives = 3; safe = 0; shake = 0;
+  updateHud();
+}
+
+// ===== 3. TẠO CHƯỚNG NGẠI VẬT =====
+// Mỗi hàng luôn có ít nhất 2 làn trống, nên lúc nào cũng có đường né.
+function spawnRow() {
+  rowCount++;
+  const lanes = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+  const cars = distance > 3000 && Math.random() < 0.6 ? 2 : 1;
+  for (let i = 0; i < cars; i++) {
+    const kind = pick(['car', 'car', 'taxi', 'bus', 'cart']);
+    things.push({ kind, lane: lanes.pop(), y: -80, h: kind === 'bus' ? 104 : kind === 'cart' ? 54 : 76, color: pick(['#d9503f', '#3f7fbf', '#f3efe4', '#7b5ea7']) });
+  }
+  if (rowCount % 5 === 0) things.push({ kind: 'drop', lane: lanes.pop(), y: -80, h: 60 });
+  else if (Math.random() < 0.65) things.push({ kind: 'box', lane: lanes.pop(), y: -80, h: 30 });
+}
+
+// ===== 4. CẬP NHẬT MỖI KHUNG HÌNH =====
+function update(dt) {
+  speed = Math.min(MAX_SPEED, speed + ACCEL * dt);
+  distance += speed * dt;
+  x += (laneX(lane) - x) * Math.min(1, dt * 16);   // trượt mượt sang làn mới
+  safe = Math.max(0, safe - dt);
+  shake = Math.max(0, shake - dt);
+  if (distance >= nextRow) { spawnRow(); nextRow = distance + 190 + speed * 0.28; }
+
+  for (const t of things) {
+    t.y += speed * dt;
+    const hit = Math.abs(t.y - PLAYER_Y) < t.h / 2 + 24 && Math.abs(laneX(t.lane) - x) < 40;
+    if (hit && !t.done) touch(t);
+  }
+  things = things.filter(t => t.y < H + 80 && !(t.done && (t.kind === 'box' || t.kind === 'drop')));
+  for (const f of floats) { f.y -= 45 * dt; f.life -= dt; }
+  floats = floats.filter(f => f.life > 0);
+}
+
+function touch(t) {
+  if (t.kind === 'box') {
+    t.done = true;
+    if (cargo < 3) { cargo++; say('+1 đơn', '#ffe29a'); beep(660); }
+    else say('Đầy thùng!', '#fff');
+  } else if (t.kind === 'drop') {
+    t.done = true;
+    if (cargo) { money += PAY[cargo]; say('+' + PAY[cargo] + 'k', '#8ff0b4'); beep(880); beep(1175, 0.09); cargo = 0; }
+    else say('Chưa có hàng', '#fff');
+  } else if (safe === 0) {
+    t.done = true;
+    lives--; cargo = 0; safe = 1.6; shake = calm ? 0 : 0.3;
+    speed = Math.max(START_SPEED, speed * 0.75);
+    say('Rầm!', '#ff9d8a'); beep(130, 0, 0.25);
+    if (lives === 0) gameOver();
+  }
+  updateHud();
+}
+
+const say = (text, color) => floats.push({ text, color, x, y: PLAYER_Y - 50, life: 0.9 });
+
+function beep(freq, delay = 0, length = 0.1) {
+  if (muted || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+  o.type = 'triangle'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
+}
+
+// ===== 5. VẼ =====
+function rect(cx, cy, w, h, r, color) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, r); ctx.fill();
+}
+function label(text, cx, cy, size, color) {
+  ctx.fillStyle = color; ctx.font = `800 ${size}px "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy);
+}
+
+function drawRoad() {
+  ctx.fillStyle = '#c9a77c'; ctx.fillRect(-10, -10, W + 20, H + 20);            // vỉa hè
+  ctx.fillStyle = '#4a4f55'; ctx.fillRect(ROAD_X, -10, W - ROAD_X * 2, H + 20);  // mặt đường
+  ctx.fillStyle = '#fff6e0'; ctx.fillRect(ROAD_X - 4, -10, 4, H + 20); ctx.fillRect(W - ROAD_X, -10, 4, H + 20);
+  ctx.fillStyle = 'rgba(255,246,224,.45)';
+  for (let i = 1; i < LANES; i++)
+    for (let y = distance % 70 - 70; y < H; y += 70) ctx.fillRect(ROAD_X + LANE_W * i - 2, y, 4, 34);
+  for (let y = distance % 160 - 80; y < H + 80; y += 160) {                     // hàng cây
+    for (const [tx, ty] of [[17, y], [W - 17, y + 80]]) {
+      ctx.fillStyle = '#2f7a4d'; ctx.beginPath(); ctx.arc(tx, ty, 16, 0, 7); ctx.fill();
+      ctx.fillStyle = '#48a066'; ctx.beginPath(); ctx.arc(tx - 4, ty - 4, 9, 0, 7); ctx.fill();
+    }
+  }
+}
+
+function drawThing(t) {
+  const cx = laneX(t.lane), y = t.y;
+  if (t.kind === 'box') {
+    rect(cx, y, 32, 30, 4, '#e2a04f'); rect(cx, y, 7, 30, 0, '#fff0c9');
+  } else if (t.kind === 'drop') {
+    rect(cx, y, LANE_W - 8, t.h, 10, '#1fa866'); label('GIAO', cx, y - 9, 17, '#fff'); label('TẠI ĐÂY', cx, y + 11, 12, '#fff');
+  } else if (t.kind === 'cart') {                                             // xe bánh mì
+    rect(cx, y, 50, t.h, 5, '#8a4b2a'); rect(cx, y - 5, 56, 34, 4, '#ff7a45');
+    ctx.fillStyle = '#fff6e0'; for (let i = -2; i <= 2; i += 2) ctx.fillRect(cx + i * 11 - 5, y - 22, 10, 34);
+    label('BÁNH MÌ', cx, y + 19, 10, '#fff');
+  } else {
+    const color = t.kind === 'taxi' ? '#1f9d55' : t.kind === 'bus' ? '#e8b51e' : t.color;
+    rect(cx, y, t.kind === 'bus' ? 58 : 48, t.h, 10, color);
+    rect(cx, y - t.h / 2 + 18, 38, 14, 4, '#22313a');
+    rect(cx, y + t.h / 2 - 11, 36, 8, 3, '#22313a');
+    if (t.kind === 'taxi') { rect(cx, y + 4, 34, 14, 4, '#fff'); label('TAXI', cx, y + 5, 11, '#1f9d55'); }
+    if (t.kind === 'bus') label('BUÝT', cx, y + 6, 15, '#22313a');
+  }
+}
+
+function drawPlayer() {
+  if (safe > 0 && Math.floor(safe * 8) % 2) ctx.globalAlpha = 0.4;            // nhấp nháy khi vừa va chạm
+  ctx.save(); ctx.translate(x, PLAYER_Y); ctx.rotate((laneX(lane) - x) * 0.005);
+  rect(0, -24, 8, 18, 4, '#1b1b1b'); rect(0, 26, 9, 18, 4, '#1b1b1b');        // bánh xe
+  rect(0, -15, 38, 5, 2, '#1b1b1b'); rect(0, 0, 17, 46, 8, '#e5483a');        // tay lái, thân xe
+  rect(0, 0, 30, 20, 9, '#1c7c86');                                           // người lái
+  ctx.fillStyle = '#ffc53d'; ctx.beginPath(); ctx.arc(0, -5, 11, 0, 7); ctx.fill();
+  rect(0, 22, 30, 24, 4, cargo ? '#e2a04f' : '#23656c');                      // thùng hàng
+  if (cargo) label(cargo, 0, 23, 15, '#3a2410');
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
+  drawRoad(); things.forEach(drawThing); drawPlayer();
+  for (const f of floats) { ctx.globalAlpha = Math.min(1, f.life * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#1b2a28'; label(f.text, f.x, f.y, 20, f.color); ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y); }
+  ctx.restore();
+}
+
+function updateHud() {
+  $('money').textContent = vnd(money);
+  $('cargo').textContent = '📦 ' + cargo + '/3';
+  $('lives').textContent = '❤️ ' + lives;
+}
+
+// ===== 6. MÀN HÌNH VÀ ĐIỀU KHIỂN =====
+function show(title, text, button) {
+  $('title').textContent = title; $('text').textContent = text; $('start').textContent = button;
+  $('panel').hidden = false; $('start').focus({ preventScroll: true });
+}
+function play() {
+  if (state !== 'pause') reset();
+  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  state = 'play'; $('panel').hidden = true; $('start').blur();
+}
+function pause() {
+  if (state !== 'play') return;
+  state = 'pause'; show('Tạm dừng', 'Nghỉ chút uống trà đá rồi chạy tiếp.', 'Chạy tiếp');
+}
+function gameOver() {
+  state = 'over';
+  const record = money > best;
+  if (record) { best = money; try { localStorage.setItem('shipper-best', best); } catch {} }
+  show('Hết ca!', `Thu nhập: ${vnd(money)}\n` + (record ? 'Kỷ lục mới!' : `Kỷ lục: ${vnd(best)}`), 'Chạy ca mới');
+}
+function steer(step) { if (state === 'play') lane = Math.max(0, Math.min(LANES - 1, lane + step)); }
+
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.code === 'KeyA') steer(-1);
+  else if (e.key === 'ArrowRight' || e.code === 'KeyD') steer(1);
+  else if (e.key === 'Escape' || e.code === 'KeyP') state === 'pause' ? play() : pause();
+});
+$('game').addEventListener('pointerdown', e => {
+  const box = $('game').getBoundingClientRect();
+  steer(e.clientX < box.left + box.width / 2 ? -1 : 1);
+});
+$('start').addEventListener('click', play);
+$('mute').addEventListener('click', () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; $('mute').blur(); });
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+// ===== 7. VÒNG LẶP GAME =====
+let last = 0;
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  if (state === 'play') update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+reset();
+show('Shipper Sài Gòn', 'Né xe, nhặt hàng 📦 rồi chạy vào ô xanh GIAO TẠI ĐÂY.\n\nGiao 1 đơn: 10k\nGiao 2 đơn: 25k\nGiao 3 đơn: 50k\n\nĐụng xe là mất 1 mạng và rơi hết hàng.\n\nMáy tính: phím ← → (P để tạm dừng)\nĐiện thoại: chạm nửa trái hoặc phải', 'Bắt đầu chạy');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
